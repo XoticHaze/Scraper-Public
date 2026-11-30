@@ -862,6 +862,44 @@
       ]
     },
     {
+      "id": "android-tablets-general",
+      "label": "Android Tablets / HAOS Displays",
+      "kind": "semantic",
+      "required_any": [
+        "tablet",
+        "galaxy tab",
+        "tab s",
+        "tab a"
+      ],
+      "boost_any": [
+        "onn",
+        "android",
+        "samsung",
+        "lenovo",
+        "11 inch",
+        "11-inch",
+        "128gb",
+        "64gb",
+        "tablet pro"
+      ],
+      "exclude_any": [
+        "case",
+        "screen protector",
+        "keyboard cover",
+        "stylus only",
+        "replacement screen",
+        "drawing tablet",
+        "graphics tablet"
+      ],
+      "minimum_signal_score": 2,
+      "verification": [
+        "exact_model",
+        "storage",
+        "google_account_lock",
+        "verified_market_price"
+      ]
+    },
+    {
       "id": "apple-devices",
       "label": "Apple Devices",
       "kind": "semantic",

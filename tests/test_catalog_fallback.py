@@ -153,3 +153,30 @@ def test_active_detail_only_selects_open_exact_candidates():
     assert candidates([row, row], 100) == [row]
     assert candidates([row], 400) == []
     assert candidates([{**row, "inventory_id": None}], 100) == []
+
+
+def test_all_hunt_readback_is_complete_sorted_and_labels_ceiling(tmp_path):
+    from deal_engine.hunt_readback import publish
+    import json
+    catalog = {"generated_epoch_utc": 100, "inventory_source_epoch_utc": 90,
+               "hunt_profiles": [{"id":"tablet"}, {"id":"tech"}, {"id":"empty"}],
+               "products": [{"identity":"x","name":"Tablet","hunt_ids":["tablet","tech"],
+                 "lots":[{"lot_id":"b","expected_closing_utc":300,"provisional_max_bid":20},
+                         {"lot_id":"a","expected_closing_utc":200,"verified_max_bid":30,"market_value_authoritative":True}]}]}
+    m = publish(catalog,tmp_path)
+    assert m["unique_matched_lots"] == 2
+    assert len(m["profiles"]) == 3
+    rows = json.loads((tmp_path/"hunt-readback/tablet-001.json").read_text())["rows"]
+    assert [r["lot_id"] for r in rows] == ["a","b"]
+    assert [r["ceiling_basis"] for r in rows] == ["verified_market","provisional_stated_retail"]
+    assert m["profiles"][2]["matched_lots"] == 0
+
+
+def test_hunt_readback_pages_do_not_truncate(tmp_path):
+    from deal_engine.hunt_readback import publish
+    import json
+    catalog={"generated_epoch_utc":100,"hunt_profiles":[{"id":"tech"}],"products":[{"identity":"x","name":"Tablet","hunt_ids":["tech"],"lots":[{"lot_id":str(i),"expected_closing_utc":200+i} for i in range(205)]}]}
+    m=publish(catalog,tmp_path)
+    assert m["profiles"][0]["matched_lots"] == 205
+    assert len(m["profiles"][0]["pages"]) == 3
+    assert sum(len(json.loads((tmp_path/"hunt-readback"/p).read_text())["rows"]) for p in m["profiles"][0]["pages"]) == 205
