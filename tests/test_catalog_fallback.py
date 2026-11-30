@@ -100,3 +100,27 @@ def test_compact_lot_preserves_description_and_phone_evidence():
     assert lot["description"] == "256GB unlocked"
     assert lot["model_number"] == "A1234"
     assert lot["phone_listing_evidence"]["storage_gb"] == 256
+
+
+def test_source_description_retains_late_model_and_reports_truncation():
+    from deal_engine.phone_evidence import source_description
+    text, truncated = source_description("x" * 1000 + " 256GB A1234")
+    assert text.endswith("256GB A1234")
+    assert not truncated
+    assert source_description("x" * 9000) == ("x" * 8192, True)
+
+
+def test_phone_readback_reports_coverage_and_preserves_individual_lots():
+    from deal_engine.phone_evidence import listing_coverage, phone_readback_rows
+    lots = [
+        {"product_name": "iPhone Air", "lot_id": "2", "description": "256GB unlocked", "expected_closing_utc": 200, "current_bid": 5},
+        {"product_name": "iPhone Air", "lot_id": "1", "expected_closing_utc": 100, "current_bid": 7},
+        {"product_name": "iPhone Air case", "description": "case"},
+    ]
+    assert listing_coverage(lots)["phones"]["description_present"] == 1
+    rows, total = phone_readback_rows(lots)
+    assert total == 2
+    assert [r["lot_id"] for r in rows] == ["1", "2"]
+    assert rows[0]["phone_listing_evidence"]["storage_gb"] is None
+    assert rows[1]["phone_listing_evidence"]["storage_gb"] == 256
+    assert "description" not in rows[1]

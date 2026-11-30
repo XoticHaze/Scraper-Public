@@ -30,3 +30,44 @@ def phone_listing_evidence(lot: dict[str, Any]) -> dict[str, Any] | None:
         "imei_status": "unknown",
         "verified_device_state": False,
     }
+
+
+DESCRIPTION_LIMIT = 8192
+PHONE_READBACK_LIMIT = 120
+
+def source_description(value: str) -> tuple[str, bool]:
+    """Preserve public source wording, with a visible, bounded truncation flag."""
+    clean = re.sub(r"\s+", " ", value).strip()
+    return clean[:DESCRIPTION_LIMIT], len(clean) > DESCRIPTION_LIMIT
+
+
+def listing_coverage(lots: list[dict[str, Any]]) -> dict[str, Any]:
+    def counts(rows):
+        return {
+            "lots": len(rows),
+            "description_present": sum(bool(str(r.get("description") or "").strip()) for r in rows),
+            "description_truncated": sum(r.get("description_truncated") is True for r in rows),
+            "model_present": sum(bool(r.get("model_number") or r.get("model")) for r in rows),
+            "upc_or_asin_present": sum(bool(r.get("upc") or r.get("asin")) for r in rows),
+        }
+    phones = [r for r in lots if phone_listing_evidence(r) is not None]
+    return {"all": counts(lots), "phones": counts(phones)}
+
+
+def phone_readback_rows(lots: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int]:
+    """Bounded public lot-level results, never account data or raw descriptions."""
+    rows = []
+    fields = ("product_name", "title", "name", "lot_id", "auction_number", "lot_number",
+              "condition", "current_bid", "retail_price", "expected_closing_utc", "macbid_url",
+              "model", "model_number", "upc", "asin", "estimated_post_tax_total")
+    for lot in lots:
+        evidence = phone_listing_evidence(lot)
+        if evidence is None:
+            continue
+        row = {k: lot[k] for k in fields if lot.get(k) is not None}
+        row["phone_listing_evidence"] = evidence
+        row["description_present"] = bool(str(lot.get("description") or "").strip())
+        row["description_truncated"] = lot.get("description_truncated")
+        rows.append(row)
+    rows.sort(key=lambda r: (float(r.get("expected_closing_utc") or float("inf")), str(r.get("lot_id") or r.get("macbid_url") or "")))
+    return rows[:PHONE_READBACK_LIMIT], len(rows)
