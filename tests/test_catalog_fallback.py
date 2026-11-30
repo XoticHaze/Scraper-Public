@@ -124,3 +124,32 @@ def test_phone_readback_reports_coverage_and_preserves_individual_lots():
     assert rows[0]["phone_listing_evidence"]["storage_gb"] is None
     assert rows[1]["phone_listing_evidence"]["storage_gb"] == 256
     assert "description" not in rows[1]
+
+
+def test_active_detail_requires_exact_identity_and_labelled_description():
+    from deal_engine.active_detail import parse_detail
+    from deal_engine.phone_evidence import phone_listing_evidence
+    row = {"product_name": "iPhone Air", "auction_number": "SAA2611-29-A1",
+           "lot_number": "123A", "inventory_id": "999", "lot_id": "555",
+           "macbid_url": "https://www.mac.bid/auction/SAA2611-29-A1/lot/123A"}
+    body = "Mac.Bid ID: 999\\nLot Number: SAA2611-29-A1 / 123A\\nDescription\\n256 GB factory unlocked A1234\\nBid History\\n512 GB"
+    body = body.replace("\\n", "\n")
+    data, reason = parse_detail(row, row["macbid_url"], body, 123)
+    assert reason == "description_observed"
+    assert data["description"] == "256 GB factory unlocked A1234"
+    assert parse_detail(row, row["macbid_url"], body.replace("999", "555"), 123)[0] is None
+    assert parse_detail(row, row["macbid_url"], body.replace("Description", "Other"), 123)[0] is None
+    row["public_detail_evidence"] = data
+    assert phone_listing_evidence(row)["storage_gb"] == 256
+    row["description"] = "512GB"
+    assert phone_listing_evidence(row)["storage_gb"] is None
+
+
+def test_active_detail_only_selects_open_exact_candidates():
+    from deal_engine.active_detail import candidates
+    row = {"product_name": "iPhone Air", "auction_number": "SAA2611-29-A1",
+           "lot_number": "123A", "inventory_id": "999",
+           "macbid_url": "https://www.mac.bid/auction/SAA2611-29-A1/lot/123A", "expected_closing_utc": 300}
+    assert candidates([row, row], 100) == [row]
+    assert candidates([row], 400) == []
+    assert candidates([{**row, "inventory_id": None}], 100) == []
