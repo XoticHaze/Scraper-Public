@@ -1,5 +1,7 @@
 # Scraper-Public
 
+**Agent entrypoint:** [AGENTS.md](AGENTS.md) — read first for canonical inventory retrieval, execution-route continuity, and evidence requirements.
+
 ## MAC.BID Hunt
 
 **Live app:** https://xotichaze.github.io/Scraper-Public/
