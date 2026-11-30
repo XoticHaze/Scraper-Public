@@ -9,6 +9,7 @@ from typing import Any
 
 from deal_engine.compatibility import compatibility_allows_hunt, evaluate_compatibility
 from deal_engine.grouping import product_identity
+from deal_engine.phone_evidence import phone_listing_evidence
 from deal_engine.model_evidence import match_model_evidence
 from deal_engine.hunts import match_profiles
 from deal_engine.valuation import derive_market_valuation, summarize_market_value, compare_protected_offers, rebuild_market_views
@@ -33,6 +34,17 @@ LOT_FIELDS = (
     "auction_title",
     "lot_number",
     "auction_location",
+    "product_name",
+    "title",
+    "name",
+    "description",
+    "brand",
+    "manufacturer",
+    "upc",
+    "asin",
+    "model",
+    "model_number",
+    "condition_name",
     "condition",
     "current_bid",
     "retail_price",
@@ -88,6 +100,9 @@ def compact_lot(lot: dict[str, Any]) -> dict[str, Any]:
     for key in OPTIONAL_VERIFICATION_FIELDS:
         if lot.get(key) is not None:
             out[key] = lot.get(key)
+    evidence = phone_listing_evidence(lot)
+    if evidence is not None:
+        out["phone_listing_evidence"] = evidence
     return out
 
 
@@ -99,6 +114,7 @@ def product_metadata(lots: list[dict[str, Any]]) -> dict[str, Any]:
         "brand": best.get("brand") or best.get("manufacturer"),
         "category": best.get("category") or "Uncategorized",
         "upc": best.get("upc"),
+        "asin": best.get("asin"),
         "model": best.get("model_number") or best.get("model"),
         "image_url": best.get("image_url") or best.get("stock_image_url"),
         "retail_price": best.get("retail_price") or best.get("retail"),
