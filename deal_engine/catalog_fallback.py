@@ -46,6 +46,7 @@ def inventory_from_ui_catalog(
                 "brand": product.get("brand"),
                 "category": product.get("category"),
                 "upc": product.get("upc"),
+                "asin": product.get("asin"),
                 "model": product.get("model"),
                 "image_url": product.get("image_url"),
                 "retail_price": product.get("retail_price"),

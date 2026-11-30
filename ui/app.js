@@ -133,7 +133,7 @@ function chooseLot(lots) {
 
 function productMatchesSearch(product) {
   if (!state.query) return true;
-  const haystack = [product.name, product.brand, product.category, product.upc, product.model]
+  const haystack = [product.name, product.brand, product.category, product.upc, product.model, product.asin, ...(product.lots || []).flatMap(l => [l.description, l.model_number, l.model, l.upc, l.asin])]
     .filter(Boolean)
     .join(' ')
     .toLowerCase();
@@ -499,7 +499,9 @@ function openDetails(row) {
     <div class="detail-media">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(product.name)}">` : ''}</div>
     <div class="detail-body">
       <div class="chips"><span class="chip ${lot.condition === 'LIKE NEW' ? 'good' : 'warn'}">${escapeHtml(lot.condition)}</span><span class="chip">${escapeHtml(product.category || 'Uncategorized')}</span>${product.compatibility?.status ? `<span class="chip ${['verified','verified_with_requirements'].includes(product.compatibility.status) ? 'good' : 'warn'}">${escapeHtml((product.compatibility.status === 'verified' ? 'HAOS verified' : product.compatibility.status === 'verified_with_requirements' ? 'HAOS + prerequisites' : product.compatibility.status === 'variant_required' ? 'HAOS variant check' : product.compatibility.status === 'candidate' ? 'HAOS candidate' : product.compatibility.status === 'ruled_out' ? 'HAOS ruled out' : 'HAOS unknown'))}</span>` : ''}${product.lot_count > 1 ? `<span class="chip">${product.lot_count} lots</span>` : ''}</div>
-      <h2>${escapeHtml(product.name)}</h2>
+      <h2>${escapeHtml(lot.product_name || lot.title || lot.name || product.name)}</h2>
+      ${lot.description ? `<div class="verify-box"><strong>Public lot description</strong><p>${escapeHtml(lot.description)}</p></div>` : '<p class="muted">No lot description supplied.</p>'}
+      ${lot.phone_listing_evidence ? `<div class="verify-box"><strong>Phone listing evidence (not verified)</strong><div class="cost-row"><span>Storage</span><strong>${lot.phone_listing_evidence.storage_gb == null ? "Unknown / ambiguous" : escapeHtml(lot.phone_listing_evidence.storage_gb) + " GB"}</strong></div><div class="cost-row"><span>Carrier lock claim</span><strong>${escapeHtml(lot.phone_listing_evidence.carrier_lock_claim)}</strong></div><div class="cost-row"><span>Model</span><strong>${escapeHtml(lot.model_number || lot.model || lot.phone_listing_evidence.apple_model_candidates.join(", ") || "Unknown")}</strong></div><p class="muted">IMEI, activation lock and device functionality are not verified.</p></div>` : ""}
       <p class="sub">${escapeHtml([product.brand, product.model, product.upc ? `UPC ${product.upc}` : null].filter(Boolean).join(' · '))}</p>
       <div class="cost-box">
         <div class="cost-row"><span>Current bid</span><strong>${money(bid)}</strong></div>
