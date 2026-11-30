@@ -12,6 +12,7 @@ from deal_engine.grouping import product_identity
 from deal_engine.phone_evidence import phone_listing_evidence
 from deal_engine.model_evidence import match_model_evidence
 from deal_engine.hunts import match_profiles
+from deal_engine.hunt_readback import publish as publish_hunt_readback
 from deal_engine.valuation import derive_market_valuation, summarize_market_value, compare_protected_offers, rebuild_market_views
 from scripts.vehicle_price_history import build_and_write
 
@@ -467,6 +468,7 @@ def main() -> int:
         )
     compact_json = json.dumps(catalog, separators=(",", ":"), ensure_ascii=False)
     (SITE / "catalog.json").write_text(compact_json, encoding="utf-8")
+    publish_hunt_readback(catalog, SITE)
     (SITE / "ice-feed-research-queue.json").write_text(json.dumps(ice_research, indent=2) + "\n", encoding="utf-8")
     (SITE / "catalog.js").write_text(
         "window.MACBID_CATALOG=" + compact_json + ";\n",
