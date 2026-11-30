@@ -15,7 +15,9 @@ def phone_listing_evidence(lot: dict[str, Any]) -> dict[str, Any] | None:
     if not PHONE.search(title.strip()) or ACCESSORY.search(title):
         return None
     description = str(lot.get("description") or "")
-    text = title + " " + description
+    detail = lot.get("public_detail_evidence") or {}
+    detail_text = str(detail.get("description") or "") if detail.get("identity_match") == "inventory_id_and_auction_lot" else ""
+    text = title + " " + description + " " + detail_text
     capacities = sorted({int(a) if a else int(b)*1024 for a,b in CAPACITY.findall(text)})
     locked = bool(LOCKED.search(text))
     unlocked = bool(UNLOCKED.search(LOCKED.sub("", text)))
@@ -25,7 +27,7 @@ def phone_listing_evidence(lot: dict[str, Any]) -> dict[str, Any] | None:
         "storage_candidates_gb": capacities,
         "carrier_lock_claim": "conflicting" if locked and unlocked else "locked_claim" if locked else "unlocked_claim" if unlocked else "unknown",
         "apple_model_candidates": model_numbers,
-        "evidence_basis": "public_listing_text",
+        "evidence_basis": "public_listing_and_matched_detail" if detail_text else "public_listing_text",
         "activation_lock_status": "unknown",
         "imei_status": "unknown",
         "verified_device_state": False,
@@ -68,6 +70,8 @@ def phone_readback_rows(lots: list[dict[str, Any]]) -> tuple[list[dict[str, Any]
         row["phone_listing_evidence"] = evidence
         row["description_present"] = bool(str(lot.get("description") or "").strip())
         row["description_truncated"] = lot.get("description_truncated")
+        row["detail_collection_status"] = lot.get("detail_collection_status")
+        row["detail_observed_epoch_utc"] = (lot.get("public_detail_evidence") or {}).get("observed_epoch_utc")
         rows.append(row)
     rows.sort(key=lambda r: (float(r.get("expected_closing_utc") or float("inf")), str(r.get("lot_id") or r.get("macbid_url") or "")))
     return rows[:PHONE_READBACK_LIMIT], len(rows)

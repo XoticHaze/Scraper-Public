@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 
 from deal_engine.catalog_fallback import fallback_catalog_is_usable, inventory_from_ui_catalog
 from deal_engine.scoring import score_lot
+from deal_engine.active_detail import enrich
 from deal_engine.phone_evidence import phone_listing_evidence, source_description, listing_coverage, phone_readback_rows
 
 CONFIG_PATH = Path("config/macbid_deal_engine.json")
@@ -380,6 +381,8 @@ def main() -> int:
             if page_num > max_pages:
                 raise RuntimeError(f"Catalog exceeded safety cap of {max_pages * 250} preferred lots")
 
+        if selected_search is not None:
+            report["scan"]["active_detail_collection"] = enrich(context, all_docs, now_epoch)
         context.close()
         browser.close()
 
@@ -499,6 +502,7 @@ def main() -> int:
 
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    print("DEAL_ACTIVE_DETAIL " + json.dumps(report["scan"].get("active_detail_collection") or {}, sort_keys=True))
     print("DEAL_LISTING_COVERAGE " + json.dumps(report["scan"]["listing_field_coverage"], sort_keys=True))
     phone_rows, total_phones = phone_readback_rows(eligible)
     print("DEAL_PHONE_READBACK " + json.dumps({"total": total_phones, "emitted": len(phone_rows), "source_epoch_utc": report["scan"].get("inventory_source_epoch_utc"), "degraded": report["scan"].get("degraded_inventory_source")}, sort_keys=True))
