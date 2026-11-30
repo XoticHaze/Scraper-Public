@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 
 from deal_engine.catalog_fallback import fallback_catalog_is_usable, inventory_from_ui_catalog
 from deal_engine.scoring import score_lot
+from deal_engine.phone_evidence import phone_listing_evidence, source_description, listing_coverage, phone_readback_rows
 
 CONFIG_PATH = Path("config/macbid_deal_engine.json")
 OUTPUT = Path("results/macbid-deal-engine.json")
@@ -47,7 +48,11 @@ def public_doc(doc: dict[str, Any]) -> dict[str, Any]:
         key = str(key)
         if key not in SAFE_DOC_KEYS or SENSITIVE.search(key):
             continue
-        clean = compact(value, 900)
+        if key == "description" and isinstance(value, str):
+            clean, truncated = source_description(value)
+            out["description_truncated"] = truncated
+        else:
+            clean = compact(value, 900)
         if clean is not None:
             out[key] = clean
     auction = out.get("auction_number")
@@ -454,6 +459,7 @@ def main() -> int:
         )
         eligible.append(scored)
 
+    report["scan"]["listing_field_coverage"] = listing_coverage(eligible)
     report["scan"]["eligible_inventory"] = len(eligible)
     report["scan"]["excluded_counts"] = excluded_counts
     report["inventory"] = eligible
@@ -493,6 +499,11 @@ def main() -> int:
 
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    print("DEAL_LISTING_COVERAGE " + json.dumps(report["scan"]["listing_field_coverage"], sort_keys=True))
+    phone_rows, total_phones = phone_readback_rows(eligible)
+    print("DEAL_PHONE_READBACK " + json.dumps({"total": total_phones, "emitted": len(phone_rows), "source_epoch_utc": report["scan"].get("inventory_source_epoch_utc"), "degraded": report["scan"].get("degraded_inventory_source")}, sort_keys=True))
+    for row in phone_rows:
+        print("DEAL_PHONE_LOT " + json.dumps(row, sort_keys=True))
     print(f"DEAL_ENGINE_INVENTORY={len(inventory)}")
     print(f"DEAL_ENGINE_ELIGIBLE={len(eligible)}")
     print(f"DEAL_ENGINE_COMPLETE={report['scan'].get('complete')}")
